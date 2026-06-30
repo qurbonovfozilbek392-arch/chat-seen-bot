@@ -22,13 +22,27 @@ async def profile_handler(message: Message):
 
     premium = "✅ Faol" if user.is_premium else "❌ Faol emas"
 
+    username = (
+        f"@{user.username}"
+        if user.username
+        else "❌ Mavjud emas"
+    )
+
+    pin = "✅ O'rnatilgan" if user.pin_code else "❌ O'rnatilmagan"
+
+    wallet = user.wallet_id if user.wallet_id else "❌ Mavjud emas"
+
     text = (
         "👤 <b>Mening hisobim</b>\n\n"
-        f"🆔 ID: <code>{user.telegram_id}</code>\n"
+        f"🆔 Telegram ID: <code>{user.telegram_id}</code>\n"
+        f"💳 Wallet ID: <code>{wallet}</code>\n\n"
         f"👤 Ism: {user.full_name}\n"
-        f"💰 Balans: <b>{user.balance}</b> so'm\n"
+        f"📛 Username: {username}\n\n"
+        f"💰 Balans: <b>{user.balance:,}</b> so'm\n"
         f"👑 Premium: {premium}\n"
-        f"📅 Ro'yxatdan o'tgan: {user.created_at.strftime('%d.%m.%Y %H:%M')}"
+        f"🔐 PIN: {pin}\n\n"
+        f"📅 Ro'yxatdan o'tgan:\n"
+        f"{user.created_at.strftime('%d.%m.%Y %H:%M')}"
     )
 
     await message.answer(text)

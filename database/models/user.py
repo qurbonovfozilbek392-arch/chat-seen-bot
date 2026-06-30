@@ -10,12 +10,48 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+
+    telegram_id: Mapped[int] = mapped_column(
+        BigInteger,
+        unique=True,
+        index=True,
+    )
+
     full_name: Mapped[str] = mapped_column(String(255))
     username: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
-    balance: Mapped[int] = mapped_column(Integer, default=0)
-    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
-    is_premium: Mapped[bool] = mapped_column(Boolean, default=False)
+    wallet_id: Mapped[str | None] = mapped_column(
+        String(20),
+        unique=True,
+        nullable=True,
+    )
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    pin_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+    )
+    language: Mapped[str] = mapped_column(String(5), default="uz")
+    language: Mapped[str] = mapped_column(
+        String(5),
+        default="uz",
+    )
+
+    balance: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+    )
+
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+    )
+
+    is_premium: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+    )

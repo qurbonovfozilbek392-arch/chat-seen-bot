@@ -1,7 +1,8 @@
 from database.database import Base, engine
 
-# Barcha modellar import qilinadi
 from database.models.user import User
+from database.models.order import Order
+from database.models.transaction import Transaction
 
 
 async def init_db():

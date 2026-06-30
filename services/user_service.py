@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from database.database import SessionLocal
 from database.models.user import User
@@ -23,14 +24,25 @@ async def create_user(
             telegram_id=telegram_id,
             full_name=full_name,
             username=username,
+            wallet_id=f"CS{telegram_id}",
+            pin_code=None,
             is_admin=is_admin,
         )
 
         session.add(user)
-        await session.commit()
-        await session.refresh(user)
 
-        return user
+        try:
+            await session.commit()
+            await session.refresh(user)
+            return user
+
+        except IntegrityError:
+            await session.rollback()
+
+            result = await session.execute(
+                select(User).where(User.telegram_id == telegram_id)
+            )
+            return result.scalar_one()
 
 
 async def get_or_create_user(

@@ -5,20 +5,23 @@ def main_menu(is_admin: bool = False):
     keyboard = [
         [
             KeyboardButton(text="📦 Xizmatlar"),
-            KeyboardButton(text="👑 Premium")
+            KeyboardButton(text="👑 Premium"),
         ],
         [
-            KeyboardButton(text="💳 Mening hisobim"),
-            KeyboardButton(text="💰 Hisobni to'ldirish")
+            KeyboardButton(text="👤 Mening hisobim"),
+            KeyboardButton(text="👛 Wallet"),
         ],
         [
+            KeyboardButton(text="💰 Hisobni to'ldirish"),
             KeyboardButton(text="📊 Buyurtmalar"),
-            KeyboardButton(text="👥 Hamkorlik")
         ],
         [
+            KeyboardButton(text="👥 Hamkorlik"),
             KeyboardButton(text="📞 Qo'llab-quvvatlash"),
-            KeyboardButton(text="📚 Qo'llanma")
-        ]
+        ],
+        [
+            KeyboardButton(text="📚 Qo'llanma"),
+        ],
     ]
 
     if is_admin:
@@ -28,5 +31,5 @@ def main_menu(is_admin: bool = False):
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
-        resize_keyboard=True
+        resize_keyboard=True,
     )

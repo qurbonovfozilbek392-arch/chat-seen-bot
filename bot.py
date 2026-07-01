@@ -12,6 +12,7 @@ from handlers.admin.panel import router as admin_router
 from handlers.admin.back import router as back_router
 from handlers.user.services import router as services_router
 from handlers.user.language import router as language_router
+from handlers.user.wallet import router as wallet_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -32,6 +33,7 @@ async def main():
     await init_db()
 
     dp.include_router(start_router)
+    dp.include_router(wallet_router)
     dp.include_router(language_router)
     dp.include_router(profile_router)
     dp.include_router(admin_router)
@@ -40,6 +42,9 @@ async def main():
 
     logging.info("🗄 Database tayyor.")
     logging.info("🚀 Chat Seen Bot ishga tushdi...")
+
+#    me = await bot.get_me()
+ #   logging.info(f" _ ~V Bot: @{me.username}")
 
     await dp.start_polling(bot)
 

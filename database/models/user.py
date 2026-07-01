@@ -18,19 +18,38 @@ class User(Base):
     )
 
     full_name: Mapped[str] = mapped_column(String(255))
-    username: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+    username: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
 
     wallet_id: Mapped[str | None] = mapped_column(
         String(20),
         unique=True,
         nullable=True,
     )
+    
+    pin_hash: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+   )
 
-    pin_code: Mapped[str | None] = mapped_column(
-        String(10),
+    wallet_status: Mapped[str] = mapped_column(
+        String(20),
+        default="active",
+    )
+
+    pin_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+    )
+ 
+    blocked_until: Mapped[datetime | None] = mapped_column(
+        DateTime,
         nullable=True,
     )
-    language: Mapped[str] = mapped_column(String(5), default="uz")
+
     language: Mapped[str] = mapped_column(
         String(5),
         default="uz",

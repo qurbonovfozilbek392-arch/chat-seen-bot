@@ -3,6 +3,7 @@ from sqlalchemy.exc import IntegrityError
 
 from database.database import SessionLocal
 from database.models.user import User
+from utils.wallet import generate_wallet_id
 
 
 async def get_user(telegram_id: int):
@@ -20,12 +21,13 @@ async def create_user(
     is_admin: bool = False,
 ):
     async with SessionLocal() as session:
+        wallet_id = await generate_wallet_id()
+
         user = User(
             telegram_id=telegram_id,
             full_name=full_name,
             username=username,
-            wallet_id=f"CS{telegram_id}",
-            pin_code=None,
+            wallet_id=wallet_id,
             is_admin=is_admin,
         )
 

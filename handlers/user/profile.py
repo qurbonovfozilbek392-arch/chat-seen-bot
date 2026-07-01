@@ -8,7 +8,7 @@ from database.models.user import User
 router = Router()
 
 
-@router.message(F.text == "💳 Mening hisobim")
+@router.message(F.text == "👤 Mening hisobim")
 async def profile_handler(message: Message):
     async with SessionLocal() as session:
         result = await session.execute(
@@ -28,7 +28,7 @@ async def profile_handler(message: Message):
         else "❌ Mavjud emas"
     )
 
-    pin = "✅ O'rnatilgan" if user.pin_code else "❌ O'rnatilmagan"
+    pin = "✅ O'rnatilgan" if user.pin_hash else "❌ O'rnatilmagan"
 
     wallet = user.wallet_id if user.wallet_id else "❌ Mavjud emas"
 

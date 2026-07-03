@@ -53,4 +53,8 @@ async def transfer_balance(
 
         await session.commit()
 
-        return True, trx.transaction_id
+        return True, {
+            "transaction_id": trx.transaction_id,
+            "receiver_telegram_id": receiver.telegram_id,
+            "receiver_balance": receiver.balance,
+        }

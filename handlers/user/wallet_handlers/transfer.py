@@ -109,7 +109,6 @@ async def transfer_amount(message: Message, state: FSMContext):
 from utils.security import verify_pin
 from services.transaction_service import transfer_balance
 
-
 @router.message(TransferState.confirm)
 async def transfer_confirm(message: Message, state: FSMContext):
     data = await state.get_data()
@@ -137,7 +136,7 @@ async def transfer_confirm(message: Message, state: FSMContext):
         await message.answer("❌ PIN noto'g'ri.")
         return
 
-    success, trx_id = await transfer_balance(
+    success, result = await transfer_balance(
         sender_telegram_id=message.from_user.id,
         receiver_wallet_id=data["receiver_wallet"],
         amount=data["amount"],
@@ -146,12 +145,25 @@ async def transfer_confirm(message: Message, state: FSMContext):
     await state.clear()
 
     if not success:
-        await message.answer(f"❌ {trx_id}")
+        await message.answer(f"❌ {result}")
         return
+
+    try:
+        await message.bot.send_message(
+            chat_id=result["receiver_telegram_id"],
+            text=(
+                "🎉 <b>Sizga pul kelib tushdi!</b>\n\n"
+                f"💰 Summa: <b>{data['amount']:,} so'm</b>\n"
+                f"💳 Yangi balans: <b>{result['receiver_balance']:,} so'm</b>\n"
+                f"🧾 Tranzaksiya ID: <code>{result['transaction_id']}</code>"
+            ),
+        )
+    except Exception as e:
+        print(e)
 
     await message.answer(
         "✅ <b>Pul muvaffaqiyatli yuborildi!</b>\n\n"
         f"👤 Qabul qiluvchi: <b>{data['receiver_name']}</b>\n"
         f"💰 Summa: <b>{data['amount']:,} so'm</b>\n"
-        f"🧾 Tranzaksiya ID: <code>{trx_id}</code>"
+        f"🧾 Tranzaksiya ID: <code>{result['transaction_id']}</code>"
     )

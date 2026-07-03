@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
@@ -132,7 +134,7 @@ async def transaction_history(message: Message):
         text += (
             f"{icon} <b>{trx.amount:,} so'm</b>\n"
             f"🆔 <code>{trx.transaction_id}</code>\n"
-            f"📅 {trx.created_at.strftime('%d.%m.%Y %H:%M')}\n\n"
+            f"📅 {(trx.created_at + timedelta(hours=5)).strftime('%d.%m.%Y %H:%M')}\n\n"
         )
 
     await message.answer(text)

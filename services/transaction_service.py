@@ -1,75 +1,56 @@
-from datetime import datetime
-import random
-import string
+from uuid import uuid4
 
 from sqlalchemy import select
 
 from database.database import SessionLocal
+from database.models.user import User
 from database.models.transaction import Transaction
 
 
-def generate_transaction_id() -> str:
-    date = datetime.now().strftime("%Y%m%d")
-    random_code = "".join(
-        random.choices(string.ascii_uppercase + string.digits, k=6)
-    )
-    return f"TRX-{date}-{random_code}"
-
-
-async def create_transaction(
-    sender_id: int | None,
-    receiver_id: int | None,
+async def transfer_balance(
+    sender_telegram_id: int,
+    receiver_wallet_id: str,
     amount: int,
-    transaction_type: str,
-    description: str | None = None,
 ):
     async with SessionLocal() as session:
-        transaction = Transaction(
-            transaction_id=generate_transaction_id(),
-            sender_id=sender_id,
-            receiver_id=receiver_id,
+
+        sender_result = await session.execute(
+            select(User).where(User.telegram_id == sender_telegram_id)
+        )
+        sender = sender_result.scalar_one_or_none()
+
+        if sender is None:
+            return False, "Sender topilmadi."
+
+        receiver_result = await session.execute(
+            select(User).where(User.wallet_id == receiver_wallet_id)
+        )
+        receiver = receiver_result.scalar_one_or_none()
+
+        if receiver is None:
+            return False, "Wallet topilmadi."
+
+        if sender.id == receiver.id:
+            return False, "O'zingizga yubora olmaysiz."
+
+        if sender.balance < amount:
+            return False, "Balans yetarli emas."
+
+        sender.balance -= amount
+        receiver.balance += amount
+
+        trx = Transaction(
+            transaction_id=uuid4().hex[:12].upper(),
+            sender_id=sender.id,
+            receiver_id=receiver.id,
             amount=amount,
-            type=transaction_type,
-            status="pending",
-            description=description,
+            type="transfer",
+            status="success",
+            description="Wallet transfer",
         )
 
-        session.add(transaction)
-        await session.commit()
-        await session.refresh(transaction)
-
-        return transaction
-
-
-async def get_transaction(transaction_id: str):
-    async with SessionLocal() as session:
-        result = await session.execute(
-            select(Transaction).where(
-                Transaction.transaction_id == transaction_id
-            )
-        )
-        return result.scalar_one_or_none()
-
-
-async def update_transaction_status(
-    transaction_id: str,
-    status: str,
-):
-    async with SessionLocal() as session:
-        result = await session.execute(
-            select(Transaction).where(
-                Transaction.transaction_id == transaction_id
-            )
-        )
-
-        transaction = result.scalar_one_or_none()
-
-        if not transaction:
-            return None
-
-        transaction.status = status
+        session.add(trx)
 
         await session.commit()
-        await session.refresh(transaction)
 
-        return transaction
+        return True, trx.transaction_id

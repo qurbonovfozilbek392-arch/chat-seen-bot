@@ -1,0 +1,46 @@
+import asyncio
+from datetime import datetime, timedelta
+
+from sqlalchemy import select
+
+from database.database import SessionLocal
+from database.models.user import User
+
+async def birthday_scheduler():
+    while True:
+        now = datetime.now()
+
+        if now.second % 10 == 0:
+
+	            print("🎂 Birthday Scheduler ishga tushdi.")
+
+            async with SessionLocal() as session:
+
+                result = await session.execute(
+                    select(User)
+                )
+
+                users = result.scalars().all()
+
+                today = datetime.now()
+
+                for user in users:
+
+                    if user.birth_date is None:
+                        continue
+
+                    if (
+                        user.birth_date.day == today.day
+                        and user.birth_date.month == today.month
+                    ):
+
+                        print(
+                            f"🎉 Bugun tug'ilgan kun: {user.telegram_id}"
+                        )
+
+            # Keyingi bosqichda shu yerga
+            # Birthday tekshirish kodi yoziladi.
+
+            await asyncio.sleep(60)
+
+        await asyncio.sleep(1)

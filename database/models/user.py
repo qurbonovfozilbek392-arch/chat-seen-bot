@@ -70,6 +70,20 @@ class User(Base):
         default=False,
     )
 
+    premium_until: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+    )
+
+    last_birthday_reward_year: Mapped[int | None] = mapped_column(
+        nullable=True,
+    )
+
+    birth_date: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.utcnow,

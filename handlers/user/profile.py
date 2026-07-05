@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from database.database import SessionLocal
 from database.models.user import User
+from keyboards.inline.profile import profile_keyboard
 
 router = Router()
 
@@ -32,6 +33,12 @@ async def profile_handler(message: Message):
 
     wallet = user.wallet_id if user.wallet_id else "❌ Mavjud emas"
 
+    birthday = (
+        user.birth_date.strftime("%d.%m.%Y")
+        if user.birth_date
+        else "❌ Kiritilmagan"
+    )
+
     text = (
         "👤 <b>Mening hisobim</b>\n\n"
         f"🆔 Telegram ID: <code>{user.telegram_id}</code>\n"
@@ -40,9 +47,15 @@ async def profile_handler(message: Message):
         f"📛 Username: {username}\n\n"
         f"💰 Balans: <b>{user.balance:,}</b> so'm\n"
         f"👑 Premium: {premium}\n"
-        f"🔐 PIN: {pin}\n\n"
+        f"🔐 PIN: {pin}\n"
+        f"🎂 Tug'ilgan sana: {birthday}\n\n"
         f"📅 Ro'yxatdan o'tgan:\n"
         f"{user.created_at.strftime('%d.%m.%Y %H:%M')}"
     )
 
-    await message.answer(text)
+    await message.answer(
+        text,
+        reply_markup=profile_keyboard(
+            has_birth_date=user.birth_date is not None
+        )
+    )

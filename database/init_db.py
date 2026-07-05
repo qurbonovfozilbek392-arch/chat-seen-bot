@@ -4,6 +4,7 @@ from database.models.user import User
 from database.models.order import Order
 from database.models.transaction import Transaction
 
+from database.models.system_setting import SystemSetting
 
 async def init_db():
     async with engine.begin() as conn:

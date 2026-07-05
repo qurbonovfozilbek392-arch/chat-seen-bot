@@ -20,3 +20,9 @@ class TransferState(StatesGroup):
     wallet_id = State()
     amount = State()
     confirm = State()
+
+class BirthdayState(StatesGroup):
+    enter_birth_date = State()
+
+class BirthDateState(StatesGroup):
+    enter_birth_date = State()

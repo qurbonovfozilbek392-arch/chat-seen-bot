@@ -6,11 +6,13 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
 from config import BOT_TOKEN
+from scheduler.birthday_scheduler import birthday_scheduler
 
 # User
 from handlers.user.start import router as start_router
 from handlers.user.language import router as language_router
 from handlers.user.profile import router as profile_router
+from handlers.user.birthday import router as birthday_router
 from handlers.user.services import router as services_router
 from handlers.user.wallet import router as wallet_router
 from handlers.user.wallet_handlers.menu import router as wallet_menu_router
@@ -41,10 +43,13 @@ async def main():
 
     await init_db()
 
+    asyncio.create_task(birthday_scheduler(bot))
+
     # Asosiy routerlar
     dp.include_router(start_router)
     dp.include_router(language_router)
     dp.include_router(profile_router)
+    dp.include_router(birthday_router)
     dp.include_router(services_router)
     dp.include_router(wallet_router)
     dp.include_router(wallet_menu_router)

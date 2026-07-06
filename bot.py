@@ -23,7 +23,7 @@ from handlers.user.wallet_handlers.transfer import router as wallet_transfer_rou
 # Admin
 from handlers.admin.panel import router as admin_router
 from handlers.admin.back import router as back_router
-
+from handlers.admin.wallet import router as admin_wallet_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -57,6 +57,7 @@ async def main():
     # Admin
     dp.include_router(admin_router)
     dp.include_router(back_router)
+    dp.include_router(admin_wallet_router)
 
     # Wallet v2
     dp.include_router(wallet_transfer_router)

@@ -13,7 +13,8 @@ from keyboards.reply.wallet import wallet_menu
 from keyboards.reply.main_menu import main_menu
 
 from states.wallet import CreatePinState, ChangePinState
-from utils.security import hash_pin, verify_pin
+from utils.security import hash_pin
+from services.pin_service import check_pin
 
 router = Router()
 
@@ -40,9 +41,25 @@ async def wallet_handler(message: Message):
         reply_markup=wallet_menu()
     )
 
-
 @router.message(F.text == "🔐 PIN yaratish")
 async def create_pin(message: Message, state: FSMContext):
+
+    async with SessionLocal() as session:
+        result = await session.execute(
+            select(User).where(
+                User.telegram_id == message.from_user.id
+            )
+        )
+        user = result.scalar_one()
+
+    if user.pin_hash:
+        await message.answer(
+            "❌ <b>Wallet PIN allaqachon yaratilgan.</b>\n\n"
+            "🔄 Uni o'zgartirish uchun "
+            "<b>🔄 PIN o'zgartirish</b> bo'limidan foydalaning."
+        )
+        return
+
     await state.set_state(CreatePinState.create_pin)
 
     await message.answer(
@@ -168,15 +185,22 @@ async def change_pin_old(message: Message, state: FSMContext):
         )
         user = result.scalar_one()
 
-    if not verify_pin(message.text.strip(), user.pin_hash):
-        await message.answer("❌ Eski PIN noto'g'ri.")
+    success, text = check_pin(
+        user,
+        message.text.strip(),
+   )
+
+    if not success:
+        async with SessionLocal() as session:
+            await session.merge(user)
+            await session.commit()
+
+        await message.answer(text)
         return
 
-    await state.set_state(ChangePinState.new_pin)
-
-    await message.answer(
-        "🆕 Yangi 6 xonali PIN kiriting."
-    )
+    async with SessionLocal() as session:
+        await session.merge(user)
+        await session.commit()
 
 @router.message(ChangePinState.new_pin)
 async def change_pin_new(message: Message, state: FSMContext):

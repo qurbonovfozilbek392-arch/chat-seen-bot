@@ -8,7 +8,7 @@ def admin_menu():
             KeyboardButton(text="📊 Statistika")
         ],
         [
-            KeyboardButton(text="💰 Balans"),
+            KeyboardButton(text="💼 Wallet"),
             KeyboardButton(text="📢 Xabar yuborish")
         ],
         [

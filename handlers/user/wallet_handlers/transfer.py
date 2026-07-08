@@ -10,10 +10,11 @@ from database.models.user import User
 from states.wallet import TransferState
 
 from services.pin_service import check_pin
-from services.transaction_service import transfer_balance
+from services.transaction_service import (
+    transfer_balance,
+)
 
 router = Router()
-
 
 @router.message(F.text == "💸 Pul yuborish")
 async def transfer_start(
@@ -21,6 +22,31 @@ async def transfer_start(
     state: FSMContext,
 ):
     await state.clear()
+
+    async with SessionLocal() as session:
+        sender = await session.scalar(
+            select(User).where(
+                User.telegram_id == message.from_user.id
+            )
+        )
+
+    if sender is None:
+        await message.answer(
+            "❌ Foydalanuvchi topilmadi."
+        )
+        return
+
+    if sender.wallet_status != "active":
+        await message.answer(
+            "❌ Wallet faol emas."
+        )
+        return
+
+    if sender.pin_hash is None:
+        await message.answer(
+            "❌ Avval Wallet PIN yarating."
+        )
+        return
 
     await state.set_state(
         TransferState.wallet_id
@@ -31,27 +57,24 @@ async def transfer_start(
         "🆔 Qabul qiluvchining Wallet ID sini kiriting."
     )
 
-
 @router.message(TransferState.wallet_id)
-async def transfer_wallet(
+async def transfer_wallet_id(
     message: Message,
     state: FSMContext,
 ):
     wallet_id = message.text.strip().upper()
 
     async with SessionLocal() as session:
-        result = await session.execute(
+        receiver = await session.scalar(
             select(User).where(
                 User.wallet_id == wallet_id
             )
         )
 
-        receiver = result.scalar_one_or_none()
-
     if receiver is None:
         await message.answer(
-            "❌ Wallet ID topilmadi.\n\n"
-            "Qaytadan kiriting."
+            "❌ Wallet topilmadi.\n\n"
+            "Wallet ID ni qaytadan kiriting."
         )
         return
 
@@ -61,10 +84,16 @@ async def transfer_wallet(
         )
         return
 
+    if receiver.wallet_status != "active":
+        await message.answer(
+            "❌ Ushbu Wallet faol emas."
+        )
+        return
+
     await state.update_data(
-        receiver_id=receiver.id,
         receiver_wallet=receiver.wallet_id,
         receiver_name=receiver.full_name,
+        receiver_id=receiver.id,
     )
 
     await state.set_state(
@@ -73,7 +102,7 @@ async def transfer_wallet(
 
     await message.answer(
         f"👤 Qabul qiluvchi: <b>{receiver.full_name}</b>\n"
-        f"🆔 Wallet: <code>{receiver.wallet_id}</code>\n\n"
+        f"🆔 <code>{receiver.wallet_id}</code>\n\n"
         "💰 Yuboriladigan summani kiriting."
     )
 
@@ -86,7 +115,7 @@ async def transfer_amount(
 
     if not text.isdigit():
         await message.answer(
-            "❌ Summa faqat raqam bo'lishi kerak."
+            "❌ Faqat raqam kiriting."
         )
         return
 
@@ -94,30 +123,30 @@ async def transfer_amount(
 
     if amount < 1000:
         await message.answer(
-            "❌ Minimal transfer summasi: <b>1 000 so'm</b>."
-        )
-        return
-
-    if amount > 1_000_000:
-        await message.answer(
-            "❌ Maksimal transfer summasi: <b>1 000 000 so'm</b>."
+            "❌ Minimal transfer summasi 1 000 so'm."
         )
         return
 
     async with SessionLocal() as session:
-        result = await session.execute(
+        sender = await session.scalar(
             select(User).where(
                 User.telegram_id == message.from_user.id
             )
         )
-
-        sender = result.scalar_one_or_none()
 
     if sender is None:
         await state.clear()
 
         await message.answer(
             "❌ Foydalanuvchi topilmadi."
+        )
+        return
+
+    if sender.wallet_status != "active":
+        await state.clear()
+
+        await message.answer(
+            "❌ Wallet faol emas."
         )
         return
 
@@ -129,8 +158,10 @@ async def transfer_amount(
         return
 
     await state.update_data(
-        amount=amount
+        amount=amount,
     )
+
+    data = await state.get_data()
 
     await state.set_state(
         TransferState.confirm
@@ -138,9 +169,10 @@ async def transfer_amount(
 
     await message.answer(
         "📋 <b>Transferni tasdiqlang</b>\n\n"
-        f"👤 Qabul qiluvchi: <b>{(await state.get_data())['receiver_name']}</b>\n"
+        f"👤 Qabul qiluvchi: <b>{data['receiver_name']}</b>\n"
+        f"🆔 <code>{data['receiver_wallet']}</code>\n"
         f"💰 Summa: <b>{amount:,} so'm</b>\n\n"
-        "🔐 Endi Wallet PIN kodingizni kiriting."
+        "🔐 Wallet PIN kodni kiriting."
     )
 
 @router.message(TransferState.confirm)
@@ -151,27 +183,16 @@ async def transfer_confirm(
     data = await state.get_data()
 
     async with SessionLocal() as session:
-        result = await session.execute(
+        sender = await session.scalar(
             select(User).where(
                 User.telegram_id == message.from_user.id
             )
         )
 
-        sender = result.scalar_one_or_none()
-
     if sender is None:
         await state.clear()
-
         await message.answer(
             "❌ Foydalanuvchi topilmadi."
-        )
-        return
-
-    if sender.pin_hash is None:
-        await state.clear()
-
-        await message.answer(
-            "❌ Avval Wallet PIN yarating."
         )
         return
 
@@ -197,32 +218,25 @@ async def transfer_confirm(
     await state.clear()
 
     if not success:
-        await message.answer(
-            f"❌ {result}"
-        )
+        await message.answer(f"❌ {result}")
         return
 
     try:
         await message.bot.send_message(
-            chat_id=result["receiver_telegram_id"],
-            text=(
-                "🎉 <b>Sizga pul kelib tushdi!</b>\n\n"
-                f"💰 Summa: <b>{data['amount']:,} so'm</b>\n"
-                f"💳 Yangi balans: <b>{result['receiver_balance']:,} so'm</b>\n"
-                f"🧾 Tranzaksiya ID: "
-                f"<code>{result['transaction_id']}</code>"
-            ),
+            result["receiver_telegram_id"],
+            "🎉 <b>Sizga pul kelib tushdi!</b>\n\n"
+            f"💰 Summa: <b>{data['amount']:,} so'm</b>\n"
+            f"💳 Balans: <b>{result['receiver_balance']:,} so'm</b>\n"
+            f"🧾 Tranzaksiya: <code>{result['transaction_id']}</code>",
         )
     except Exception:
         pass
 
     await message.answer(
-        "✅ <b>Pul muvaffaqiyatli yuborildi!</b>\n\n"
+        "✅ <b>Transfer muvaffaqiyatli bajarildi.</b>\n\n"
         f"👤 Qabul qiluvchi: <b>{data['receiver_name']}</b>\n"
-        f"🆔 Wallet: <code>{data['receiver_wallet']}</code>\n"
+        f"🆔 <code>{data['receiver_wallet']}</code>\n"
         f"💰 Summa: <b>{data['amount']:,} so'm</b>\n"
-        f"🧾 Tranzaksiya ID: "
-        f"<code>{result['transaction_id']}</code>"
+        f"💳 Qolgan balans: <b>{result['sender_balance']:,} so'm</b>\n"
+        f"🧾 Tranzaksiya: <code>{result['transaction_id']}</code>",
     )
-
-

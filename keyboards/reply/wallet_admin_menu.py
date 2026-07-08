@@ -35,3 +35,16 @@ def wallet_actions_menu():
         keyboard=keyboard,
         resize_keyboard=True
     )
+
+def wallet_confirm_menu():
+    keyboard = [
+        [
+            KeyboardButton(text="✅ Tasdiqlash"),
+            KeyboardButton(text="❌ Bekor qilish"),
+        ]
+    ]
+
+    return ReplyKeyboardMarkup(
+        keyboard=keyboard,
+        resize_keyboard=True,
+    )

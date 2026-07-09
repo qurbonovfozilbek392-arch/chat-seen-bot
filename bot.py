@@ -6,6 +6,9 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
 from config import BOT_TOKEN
+from services.settings_service import (
+    create_default_settings,
+)
 from scheduler.birthday_scheduler import birthday_scheduler
 
 # User
@@ -19,11 +22,22 @@ from handlers.user.wallet_handlers.menu import router as wallet_menu_router
 
 # Wallet v2
 from handlers.user.wallet_handlers.transfer import router as wallet_transfer_router
+from handlers.user.wallet_handlers.topup import router as wallet_topup_router
+from handlers.user.wallet_handlers.history import router as wallet_history_router
 
 # Admin
 from handlers.admin.panel import router as admin_router
 from handlers.admin.back import router as back_router
 from handlers.admin.wallet import router as admin_wallet_router
+from handlers.admin.settings.menu import (
+    router as settings_router,
+)
+
+from handlers.admin.settings.wallet import (
+    router as wallet_settings_router,
+)
+
+from handlers.admin.topup import router as admin_topup_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -42,6 +56,7 @@ async def main():
     from database.init_db import init_db
 
     await init_db()
+    await create_default_settings()
 
     asyncio.create_task(birthday_scheduler(bot))
 
@@ -58,9 +73,14 @@ async def main():
     dp.include_router(admin_router)
     dp.include_router(back_router)
     dp.include_router(admin_wallet_router)
+    dp.include_router(settings_router)
+    dp.include_router(wallet_settings_router)
+    dp.include_router(admin_topup_router)
 
     # Wallet v2
     dp.include_router(wallet_transfer_router)
+    dp.include_router(wallet_topup_router)
+    dp.include_router(wallet_history_router)
 
     logging.info("🗄 Database tayyor.")
     logging.info("🚀 Chat Seen Bot ishga tushdi...")

@@ -14,6 +14,11 @@ from services.transaction_service import (
     transfer_balance,
 )
 
+from services.settings_service import get_bool
+from services.settings_service import get_bool, get_int
+
+from services.settings_service import get_bool, get_int, get_setting
+
 router = Router()
 
 @router.message(F.text == "💸 Pul yuborish")
@@ -21,6 +26,14 @@ async def transfer_start(
     message: Message,
     state: FSMContext,
 ):
+    transfer_enabled = await get_bool("transfer_enabled")
+
+    if not transfer_enabled:
+        await message.answer(
+            "❌ Transfer xizmati vaqtincha o'chirilgan."
+        )
+        return
+
     await state.clear()
 
     async with SessionLocal() as session:
@@ -121,9 +134,11 @@ async def transfer_amount(
 
     amount = int(text)
 
-    if amount < 1000:
+    min_transfer = await get_int("min_transfer")
+
+    if amount < min_transfer:
         await message.answer(
-            "❌ Minimal transfer summasi 1 000 so'm."
+            f"❌ Minimal transfer summasi {min_transfer:,} so'm."
         )
         return
 

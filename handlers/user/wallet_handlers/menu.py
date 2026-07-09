@@ -14,13 +14,16 @@ router = Router()
 @router.message(F.text == "👛 Wallet")
 async def wallet_menu_handler(message: Message):
     async with SessionLocal() as session:
-        result = await session.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
+        user = await session.scalar(
+            select(User).where(
+                User.telegram_id == message.from_user.id
+            )
         )
-        user = result.scalar_one_or_none()
 
-    if not user:
-        await message.answer("❌ Foydalanuvchi topilmadi.")
+    if user is None:
+        await message.answer(
+            "❌ Foydalanuvchi topilmadi."
+        )
         return
 
     pin_status = (
@@ -31,16 +34,21 @@ async def wallet_menu_handler(message: Message):
 
     wallet_id = user.wallet_id or "❌ Mavjud emas"
 
+    status = (
+        "🟢 Faol"
+        if user.wallet_status == "active"
+        else "🔴 Bloklangan"
+    )
+
     text = (
         "👛 <b>Wallet</b>\n\n"
-        f"💰 Balans: <b>{user.balance:,}</b> so'm\n"
         f"🆔 Wallet ID: <code>{wallet_id}</code>\n"
-        "🟢 Holati: Faol\n"
-        f"🔐 PIN: {pin_status}"
+        f"💰 Balans: <b>{user.balance:,}</b> so'm\n"
+        f"🔐 PIN: {pin_status}\n"
+        f"📌 Holati: {status}"
     )
 
     await message.answer(
         text,
         reply_markup=wallet_menu(),
     )
-

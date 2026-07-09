@@ -46,7 +46,6 @@ async def create_user(
             )
             return result.scalar_one()
 
-
 async def get_or_create_user(
     telegram_id: int,
     full_name: str,
@@ -56,6 +55,21 @@ async def get_or_create_user(
     user = await get_user(telegram_id)
 
     if user:
+        if not user.wallet_id:
+            async with SessionLocal() as session:
+                db_user = await session.scalar(
+                    select(User).where(
+                        User.telegram_id == telegram_id
+                    )
+                )
+
+                db_user.wallet_id = await generate_wallet_id()
+
+                await session.commit()
+                await session.refresh(db_user)
+
+                return db_user
+
         return user
 
     return await create_user(

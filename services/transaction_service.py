@@ -212,3 +212,38 @@ async def transfer_balance(
             "receiver_balance": receiver.balance,
             "receiver_telegram_id": receiver.telegram_id,
         }
+
+async def admin_confirm_topup(
+    telegram_id: int,
+    amount: int,
+):
+    async with SessionLocal() as session:
+
+        user = await session.scalar(
+            select(User).where(
+                User.telegram_id == telegram_id
+            )
+        )
+
+        if user is None:
+            return False, "Foydalanuvchi topilmadi."
+
+        user.balance += amount
+
+        trx = await create_transaction(
+            session=session,
+            sender_id=None,
+            receiver_id=user.id,
+            amount=amount,
+            transaction_type="topup",
+            description="Hisob to'ldirish",
+        )
+
+        await session.commit()
+
+        return True, {
+            "transaction_id": trx.transaction_id,
+            "telegram_id": user.telegram_id,
+            "balance": user.balance,
+            "full_name": user.full_name,
+        }

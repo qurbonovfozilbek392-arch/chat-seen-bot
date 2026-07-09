@@ -520,3 +520,78 @@ async def confirm_set_balance(
         f"💰 Yangi balans: <b>{result['balance']:,} so'm</b>",
         reply_markup=wallet_admin_menu(),
     )
+
+@router.message(F.text == "🔒 Walletni bloklash")
+async def block_wallet(
+    message: Message,
+    state: FSMContext,
+):
+    if not is_admin(message.from_user.id):
+        return
+
+    data = await state.get_data()
+    wallet_id = data.get("wallet_id")
+
+    if not wallet_id:
+        await message.answer(
+            "❌ Avval Wallet qidiring.",
+            reply_markup=wallet_admin_menu(),
+        )
+        return
+
+    async with SessionLocal() as session:
+        user = await session.scalar(
+            select(User).where(
+                User.wallet_id == wallet_id
+            )
+        )
+
+        if user is None:
+            await message.answer("❌ Wallet topilmadi.")
+            return
+
+        user.wallet_status = "blocked"
+        await session.commit()
+
+    await message.answer(
+        "🔒 Wallet muvaffaqiyatli bloklandi.",
+        reply_markup=wallet_actions_menu(),
+    )
+
+
+@router.message(F.text == "🔓 Walletni ochish")
+async def unblock_wallet(
+    message: Message,
+    state: FSMContext,
+):
+    if not is_admin(message.from_user.id):
+        return
+
+    data = await state.get_data()
+    wallet_id = data.get("wallet_id")
+
+    if not wallet_id:
+        await message.answer(
+            "❌ Avval Wallet qidiring.",
+            reply_markup=wallet_admin_menu(),
+        )
+        return
+
+    async with SessionLocal() as session:
+        user = await session.scalar(
+            select(User).where(
+                User.wallet_id == wallet_id
+            )
+        )
+
+        if user is None:
+            await message.answer("❌ Wallet topilmadi.")
+            return
+
+        user.wallet_status = "active"
+        await session.commit()
+
+    await message.answer(
+        "🔓 Wallet muvaffaqiyatli ochildi.",
+        reply_markup=wallet_actions_menu(),
+    )

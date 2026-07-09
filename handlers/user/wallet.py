@@ -18,7 +18,6 @@ from services.pin_service import check_pin
 
 router = Router()
 
-
 @router.message(F.text == "👛 Wallet")
 async def wallet_handler(message: Message):
     async with SessionLocal() as session:
@@ -29,16 +28,27 @@ async def wallet_handler(message: Message):
         )
         user = result.scalar_one()
 
-    pin_status = "✅ O'rnatilgan" if user.pin_hash else "❌ O'rnatilmagan"
-    wallet_id = user.wallet_id or "Mavjud emas"
+    pin_status = (
+        "✅ O'rnatilgan"
+        if user.pin_hash
+        else "❌ O'rnatilmagan"
+    )
+
+    wallet_id = user.wallet_id or "❌ Mavjud emas"
+
+    status = (
+        "🟢 Faol"
+        if user.wallet_status == "active"
+        else "🔴 Bloklangan"
+    )
 
     await message.answer(
         "👛 <b>Wallet</b>\n\n"
         f"🆔 Wallet ID: <code>{wallet_id}</code>\n"
         f"💰 Balans: <b>{user.balance:,}</b> so'm\n"
         f"🔐 PIN: {pin_status}\n"
-        "🟢 Holati: Faol",
-        reply_markup=wallet_menu()
+        f"📌 Holati: {status}",
+        reply_markup=wallet_menu(),
     )
 
 @router.message(F.text == "🔐 PIN yaratish")

@@ -7,6 +7,7 @@ from database.models.transaction import Transaction
 from database.models.system_setting import SystemSetting
 
 from database.models.topup_request import TopUpRequest
+from database.models.required_channel import RequiredChannel
 
 async def init_db():
     async with engine.begin() as conn:

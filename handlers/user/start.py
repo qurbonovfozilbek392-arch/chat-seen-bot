@@ -8,6 +8,9 @@ from keyboards.reply.main_menu import main_menu
 from languages.loader import get_text
 from services.language_service import get_language
 from services.user_service import get_or_create_user
+from handlers.user.required_subscription import (
+    require_subscription,
+)
 
 router = Router()
 
@@ -22,6 +25,9 @@ async def start_handler(message: Message):
         username=message.from_user.username,
         is_admin=is_admin,
     )
+
+    if await require_subscription(message):
+        return
 
     # Agar til hali tanlanmagan bo'lsa
     if not getattr(user, "language", None):

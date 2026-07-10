@@ -24,6 +24,9 @@ from handlers.user.wallet_handlers.menu import router as wallet_menu_router
 from handlers.user.wallet_handlers.transfer import router as wallet_transfer_router
 from handlers.user.wallet_handlers.topup import router as wallet_topup_router
 from handlers.user.wallet_handlers.history import router as wallet_history_router
+from handlers.user.required_subscription import (
+    router as required_subscription_router,
+)
 
 # Admin
 from handlers.admin.panel import router as admin_router
@@ -38,6 +41,9 @@ from handlers.admin.settings.wallet import (
 )
 
 from handlers.admin.topup import router as admin_topup_router
+from handlers.admin.required_channel import (
+    router as required_channel_router,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -76,11 +82,13 @@ async def main():
     dp.include_router(settings_router)
     dp.include_router(wallet_settings_router)
     dp.include_router(admin_topup_router)
+    dp.include_router(required_channel_router)
 
     # Wallet v2
     dp.include_router(wallet_transfer_router)
     dp.include_router(wallet_topup_router)
     dp.include_router(wallet_history_router)
+    dp.include_router(required_subscription_router)
 
     logging.info("🗄 Database tayyor.")
     logging.info("🚀 Chat Seen Bot ishga tushdi...")

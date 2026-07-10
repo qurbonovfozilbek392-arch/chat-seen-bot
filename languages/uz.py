@@ -5,6 +5,11 @@ TEXTS = {
         "👇 Kerakli bo'limni tanlang."
     ),
 
+    "force_subscribe": (
+        "📢 <b>Botdan foydalanish uchun quyidagi kanal(lar)ga obuna bo'ling.</b>\n\n"
+        "✅ Obuna bo'lgach <b>\"Tekshirish\"</b> tugmasini bosing."
+    ),
+
     "profile_title": "👤 <b>Mening hisobim</b>",
 
     "profile_not_found": "❌ Foydalanuvchi topilmadi.",

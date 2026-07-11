@@ -11,6 +11,10 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
+    invited_by: Mapped[int | None] = mapped_column(
+        nullable=True,
+    )
+
     telegram_id: Mapped[int] = mapped_column(
         BigInteger,
         unique=True,
@@ -66,6 +70,11 @@ class User(Base):
     )
 
     is_premium: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+    )
+
+    registration_completed: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
     )

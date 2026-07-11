@@ -16,10 +16,11 @@ def main_menu(is_admin: bool = False):
             KeyboardButton(text="📊 Buyurtmalar"),
         ],
         [
+            KeyboardButton(text="👥 Referal tizimi"),
             KeyboardButton(text="👥 Hamkorlik"),
-            KeyboardButton(text="📞 Qo'llab-quvvatlash"),
         ],
         [
+            KeyboardButton(text="📞 Qo'llab-quvvatlash"),
             KeyboardButton(text="📚 Qo'llanma"),
         ],
     ]

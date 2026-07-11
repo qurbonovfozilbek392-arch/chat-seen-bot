@@ -247,3 +247,38 @@ async def admin_confirm_topup(
             "balance": user.balance,
             "full_name": user.full_name,
         }
+
+async def referral_reward(
+    referrer_id: int,
+    amount: int,
+):
+    async with SessionLocal() as session:
+
+        user = await session.scalar(
+            select(User).where(
+                User.id == referrer_id
+            )
+        )
+
+        if user is None:
+            return False, "Foydalanuvchi topilmadi."
+
+        user.balance += amount
+
+        trx = await create_transaction(
+            session=session,
+            sender_id=None,
+            receiver_id=user.id,
+            amount=amount,
+            transaction_type="referral_bonus",
+            description="Referal bonusi",
+        )
+
+        await session.commit()
+
+        return True, {
+            "transaction_id": trx.transaction_id,
+            "telegram_id": user.telegram_id,
+            "full_name": user.full_name,
+            "balance": user.balance,
+        }

@@ -18,6 +18,7 @@ from handlers.user.profile import router as profile_router
 from handlers.user.birthday import router as birthday_router
 from handlers.user.services import router as services_router
 from handlers.user.wallet import router as wallet_router
+from handlers.user.referral import router as referral_router
 from handlers.user.wallet_handlers.menu import router as wallet_menu_router
 
 # Wallet v2
@@ -73,6 +74,7 @@ async def main():
     dp.include_router(birthday_router)
     dp.include_router(services_router)
     dp.include_router(wallet_router)
+    dp.include_router(referral_router)
     dp.include_router(wallet_menu_router)
 
     # Admin

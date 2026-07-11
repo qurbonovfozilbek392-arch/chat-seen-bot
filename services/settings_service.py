@@ -13,7 +13,6 @@ DEFAULT_SETTINGS = {
 
     "transfer_fee": "0",
     "cashback_percent": "0",
-    "referral_bonus": "2000",
 
     "card_number": "",
     "payment_note": "",

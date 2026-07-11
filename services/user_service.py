@@ -96,3 +96,26 @@ async def get_user_by_telegram_id(telegram_id: int):
         )
 
         return result.scalar_one_or_none()
+
+async def update_invited_by(
+    telegram_id: int,
+    invited_by: int,
+):
+    async with SessionLocal() as session:
+        user = await session.scalar(
+            select(User).where(
+                User.telegram_id == telegram_id
+            )
+        )
+
+        if user is None:
+            return False
+
+        if user.invited_by is not None:
+            return True
+
+        user.invited_by = invited_by
+
+        await session.commit()
+
+        return True

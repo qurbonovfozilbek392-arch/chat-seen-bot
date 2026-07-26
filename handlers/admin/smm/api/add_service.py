@@ -3,6 +3,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
 
 from states.api import ApiState
+
 from services.service_service import (
     get_api_service,
     create_manual_service,
@@ -11,12 +12,10 @@ from services.service_service import (
 
 from keyboards.inline.confirm_add_service import (
     confirm_add_service_keyboard,
+    service_added_keyboard,
 )
 
-from services.service_service import create_manual_service
-
 router = Router()
-
 
 @router.callback_query(
     F.data.startswith("service_add:")
@@ -113,6 +112,8 @@ async def service_confirm(
         data=data["api_service"],
     )
 
+    api_id = data["api_id"]
+
     await state.clear()
 
     await callback.message.edit_text(
@@ -120,7 +121,8 @@ async def service_confirm(
         f"🆔 {service.service_id}\n"
         f"📦 {service.name}\n\n"
         "🔴 Holati: Sotuvda emas.\n"
-        "Admin panel orqali narxini va holatini o'zgartirishingiz mumkin."
+        "💰 Narxini va holatini admin panel orqali o'zgartirishingiz mumkin.",
+    reply_markup=service_added_keyboard(api_id),
     )
 
     await callback.answer()
@@ -158,6 +160,8 @@ async def service_confirm(
         data=data["api_service"],
     )
 
+    api_id = data["api_id"]
+
     await state.clear()
 
     await callback.message.edit_text(
@@ -165,7 +169,61 @@ async def service_confirm(
         f"🆔 {service.service_id}\n"
         f"📦 {service.name}\n\n"
         "🔴 Holati: Sotuvda emas.\n"
-        "💰 Narxini va holatini admin panel orqali o'zgartirishingiz mumkin."
+        "💰 Narxini va holatini admin panel orqali o'zgartirishingiz mumkin.",
+        reply_markup=service_added_keyboard(api_id),
+    )
+
+    await callback.answer()
+
+@router.callback_query(
+    F.data.startswith("add_more_service:")
+)
+async def add_more_service(
+    callback: CallbackQuery,
+    state: FSMContext,
+):
+    api_id = int(callback.data.split(":")[1])
+
+    await state.clear()
+
+    await state.update_data(
+        api_id=api_id,
+    )
+
+    await state.set_state(
+        ApiState.waiting_service_id,
+    )
+
+    await callback.message.edit_text(
+        "➕ Yangi xizmat qo'shish\n\n"
+        "🆔 API xizmat ID sini yuboring.\n\n"
+        "Masalan:\n"
+        "<code>1562</code>"
+    )
+
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("add_more_service:"))
+async def add_more_service(
+    callback: CallbackQuery,
+    state: FSMContext,
+):
+    api_id = int(callback.data.split(":")[1])
+
+    await state.clear()
+
+    await state.update_data(
+        api_id=api_id,
+    )
+
+    await state.set_state(
+        ApiState.waiting_service_id,
+    )
+
+    await callback.message.edit_text(
+        "🆔 Yangi xizmat ID sini yuboring.\n\n"
+        "Masalan:\n"
+        "<code>1562</code>"
     )
 
     await callback.answer()

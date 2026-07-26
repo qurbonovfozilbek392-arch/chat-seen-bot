@@ -42,37 +42,51 @@ class ApiClient:
             total=self.timeout,
         )
 
-        try:
-            async with aiohttp.ClientSession(
-                timeout=timeout,
-            ) as session:
+        last_error = None
 
-                async with session.post(
-                    self.api_url,
-                    data=payload,
-                ) as response:
+        for attempt in range(3):
+            try:
+                async with aiohttp.ClientSession(
+                    timeout=timeout,
+                ) as session:
 
-                    if response.status != 200:
-                        raise Exception(
-                            f"HTTP {response.status}"
+                    async with session.post(
+                        self.api_url,
+                        data=payload,
+                        ssl=False,
+                    ) as response:
+
+                        if response.status != 200:
+                            raise Exception(
+                                f"HTTP {response.status}"
+                            )
+
+                        data = await response.json(
+                            content_type=None,
                         )
 
-                    data = await response.json(
-                        content_type=None,
-                    )
+                        print("REQUEST:", payload)
+                        print("RESPONSE:", data)
 
-                    print("REQUEST:", payload)
-                    print("RESPONSE:", data)
+                        return data
 
-                    return data
+            except (
+                asyncio.TimeoutError,
+                aiohttp.ClientError,
+                ConnectionAbortedError,
+                OSError,
+            ) as e:
 
-        except asyncio.TimeoutError:
-            logger.exception("API Timeout")
-            raise Exception("API timeout")
+                last_error = e
+                logger.exception(e)
 
-        except aiohttp.ClientError as e:
-            logger.exception(e)
-            raise Exception("API connection error")
+                if attempt < 2:
+                    await asyncio.sleep(1)
+                    continue
+
+        raise Exception(
+            f"API connection error: {last_error}"
+        )
 
     async def get_balance(self) -> dict[str, Any]:
         """

@@ -30,7 +30,7 @@ router = Router()
 def is_admin(user_id: int) -> bool:
     return user_id in ADMINS
 
-@router.message(F.text == "💼 Wallet")
+@router.message(F.text == "💼 Wallet boshqaruvi")
 async def wallet_panel(
     message: Message,
     state: FSMContext,
@@ -45,7 +45,6 @@ async def wallet_panel(
         "Kerakli bo'limni tanlang.",
         reply_markup=wallet_admin_menu(),
     )
-
 
 @router.message(F.text == "⬅️ Wallet menyu")
 async def back_wallet_menu(

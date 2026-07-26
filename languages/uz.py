@@ -1,8 +1,31 @@
 TEXTS = {
     "welcome": (
         "👋 Assalomu alaykum, <b>{name}</b>!\n\n"
-        "Chat Seen Bot ⚡️ ga xush kelibsiz.\n\n"
-        "👇 Kerakli bo'limni tanlang."
+
+        "💙 <b>Chat Seen Bot ⚡️</b> ga xush kelibsiz.\n\n"
+
+        "Telegram va boshqa ijtimoiy tarmoqlar uchun "
+        "SMM xizmatlarini tezkor, xavfsiz va qulay tarzda buyurtma qiling.\n\n"
+
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "⚡ Tezkor buyurtma\n"
+        "💳 Qulay Wallet tizimi\n"
+        "📊 Buyurtmalarni onlayn kuzatish\n"
+        "🛡 Barqaror serverlar\n"
+        "🎧 24/7 texnik yordam\n\n"
+
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "👇 Kerakli bo'limni quyidagi menyudan tanlang.\n\n"
+
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "💙 <b>Chat Seen Bot ⚡️</b>\n\n"
+
+        "Hurmat bilan,\n"
+        "<b>Fozil Qurbonov</b>\n"
+        "<i>Founder & Developer</i>"
     ),
 
     "force_subscribe": (

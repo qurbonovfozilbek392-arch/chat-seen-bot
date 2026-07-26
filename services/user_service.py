@@ -119,3 +119,69 @@ async def update_invited_by(
         await session.commit()
 
         return True
+
+from sqlalchemy import func, or_
+
+
+async def get_users_statistics():
+    async with SessionLocal() as session:
+        total = await session.scalar(
+            select(func.count()).select_from(User)
+        )
+
+        premium = await session.scalar(
+            select(func.count()).select_from(User).where(
+                User.is_premium.is_(True)
+            )
+        )
+
+        admins = await session.scalar(
+            select(func.count()).select_from(User).where(
+                User.is_admin.is_(True)
+            )
+        )
+
+        banned = await session.scalar(
+            select(func.count()).select_from(User).where(
+                User.is_banned.is_(True)
+            )
+        )
+
+        return {
+            "total": total or 0,
+            "premium": premium or 0,
+            "admins": admins or 0,
+            "banned": banned or 0,
+        }
+
+
+async def search_user(query: str):
+    async with SessionLocal() as session:
+        result = await session.execute(
+            select(User).where(
+                or_(
+                    User.telegram_id == int(query)
+                    if query.isdigit() else False,
+                    User.username.ilike(f"%{query}%"),
+                    User.wallet_id.ilike(f"%{query}%"),
+                )
+            )
+        )
+
+        return result.scalar_one_or_none()
+
+async def get_user_by_id(user_id: int):
+    async with SessionLocal() as session:
+        return await session.get(User, user_id)
+
+async def get_last_20_users():
+    async with SessionLocal() as session:
+        result = await session.execute(
+            select(User)
+            .order_by(
+                User.id.desc()
+            )
+            .limit(20)
+        )
+
+        return result.scalars().all()

@@ -3,6 +3,7 @@ from datetime import timedelta
 from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
+
 from sqlalchemy import select, update, or_, desc
 
 from database.database import SessionLocal
@@ -12,7 +13,11 @@ from database.models.transaction import Transaction
 from keyboards.reply.wallet import wallet_menu
 from keyboards.reply.main_menu import main_menu
 
-from states.wallet import CreatePinState, ChangePinState
+from states.wallet import (
+    CreatePinState,
+    ChangePinState,
+)
+
 from utils.security import hash_pin
 from services.pin_service import check_pin
 
@@ -26,7 +31,11 @@ async def wallet_handler(message: Message):
                 User.telegram_id == message.from_user.id
             )
         )
-        user = result.scalar_one()
+        user = result.scalar_one_or_none()
+
+    if user is None:
+        await message.answer("❌ Foydalanuvchi topilmadi.")
+        return
 
     pin_status = (
         "✅ O'rnatilgan"
@@ -36,46 +45,101 @@ async def wallet_handler(message: Message):
 
     wallet_id = user.wallet_id or "❌ Mavjud emas"
 
+    full_name = (
+        user.full_name.strip()
+        if user.full_name
+        else message.from_user.full_name
+    )
+
     status = (
         "🟢 Faol"
         if user.wallet_status == "active"
         else "🔴 Bloklangan"
     )
 
+    text = (
+        "👛 <b>CHAT SEEN BOT ⚡️</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "💳 <b>Wallet markazi</b>\n\n"
+
+        f"Xush kelibsiz, <b>{full_name}</b>!\n\n"
+
+        "Wallet orqali balansingizni xavfsiz\n"
+        "boshqaring, mablag' o'tkazing va\n"
+        "tranzaksiyalaringizni nazorat qiling.\n\n"
+
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "🆔 <b>Wallet ID</b>\n"
+        f"<code>{wallet_id}</code>\n\n"
+
+        "💰 <b>Mavjud balans</b>\n"
+        f"<b>{user.balance:,} so'm</b>\n\n"
+
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "🔐 <b>PIN himoyasi</b>\n"
+        f"{pin_status}\n\n"
+
+        "🛡 <b>Xavfsizlik holati</b>\n"
+        "🟢 Himoyalangan\n\n"
+
+        "💼 <b>Wallet holati</b>\n"
+        f"{status}\n\n"
+
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "💙 <b>CHAT SEEN BOT ⚡️</b>\n"
+        "Professional SMM boshqaruv platformasi\n\n"
+
+        "━━━━━━━━━━━━━━━━━━\n\n"
+
+        "👨‍💻 <b>Asoschi va loyiha rahbari</b>\n"
+        "<b>Fozilbek Qurbonov</b>"
+    )
+
     await message.answer(
-        "👛 <b>Wallet</b>\n\n"
-        f"🆔 Wallet ID: <code>{wallet_id}</code>\n"
-        f"💰 Balans: <b>{user.balance:,}</b> so'm\n"
-        f"🔐 PIN: {pin_status}\n"
-        f"📌 Holati: {status}",
+        text,
         reply_markup=wallet_menu(),
+    )
+
+
+@router.message(F.text == "⬅️ Orqaga")
+async def back_menu(message: Message):
+    await message.answer(
+        "🏠 Bosh menyu",
+        reply_markup=main_menu(),
     )
 
 @router.message(F.text == "🔐 PIN yaratish")
 async def create_pin(message: Message, state: FSMContext):
-
     async with SessionLocal() as session:
         result = await session.execute(
             select(User).where(
                 User.telegram_id == message.from_user.id
             )
         )
-        user = result.scalar_one()
+        user = result.scalar_one_or_none()
+
+    if user is None:
+        await message.answer("❌ Foydalanuvchi topilmadi.")
+        return
 
     if user.pin_hash:
         await message.answer(
-            "❌ <b>Wallet PIN allaqachon yaratilgan.</b>\n\n"
-            "🔄 Uni o'zgartirish uchun "
-            "<b>🔄 PIN o'zgartirish</b> bo'limidan foydalaning."
+            "❌ Wallet PIN allaqachon yaratilgan.\n\n"
+            "Uni o'zgartirish uchun 🔄 PIN o'zgartirish bo'limidan foydalaning."
         )
         return
 
     await state.set_state(CreatePinState.create_pin)
 
     await message.answer(
-        "🔐 <b>Wallet PIN yaratish</b>\n\n"
-        "6 xonali PIN kiriting."
+        "🔐 Wallet PIN yaratish\n\n"
+        "6 xonali PIN kod kiriting."
     )
+
 
 @router.message(CreatePinState.create_pin)
 async def create_pin_step(message: Message, state: FSMContext):
@@ -83,7 +147,7 @@ async def create_pin_step(message: Message, state: FSMContext):
 
     if not pin.isdigit() or len(pin) != 6:
         await message.answer(
-            "❌ PIN 6 ta raqamdan iborat bo'lishi kerak.\n\n"
+            "❌ PIN 6 ta raqamdan iborat bo'lishi kerak.\n"
             "Qaytadan kiriting."
         )
         return
@@ -94,7 +158,6 @@ async def create_pin_step(message: Message, state: FSMContext):
     await message.answer(
         "🔁 PIN kodni yana bir marta kiriting."
     )
-
 
 @router.message(CreatePinState.confirm_pin)
 async def confirm_pin(message: Message, state: FSMContext):
@@ -109,70 +172,33 @@ async def confirm_pin(message: Message, state: FSMContext):
         await session.execute(
             update(User)
             .where(User.telegram_id == message.from_user.id)
-            .values(pin_hash=hash_pin(data["pin"]))
+            .values(
+                pin_hash=hash_pin(data["pin"])
+            )
         )
+
         await session.commit()
 
     await state.clear()
 
     await message.answer(
         "✅ Wallet PIN muvaffaqiyatli yaratildi.",
-        reply_markup=wallet_menu()
+        reply_markup=wallet_menu(),
     )
-
-@router.message(F.text == "⬅️ Orqaga")
-async def back_menu(message: Message):
-    await message.answer(
-        "🏠 Bosh menyu",
-        reply_markup=main_menu()
-    )
-
-@router.message(F.text == "📜 Tarix")
-async def transaction_history(message: Message):
-    async with SessionLocal() as session:
-        user_result = await session.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
-        )
-        user = user_result.scalar_one()
-
-        result = await session.execute(
-            select(Transaction)
-            .where(
-                or_(
-                    Transaction.sender_id == user.id,
-                    Transaction.receiver_id == user.id
-                )
-            )
-            .order_by(desc(Transaction.created_at))
-            .limit(10)
-        )
-
-        transactions = result.scalars().all()
-
-    if not transactions:
-        await message.answer("📭 Tranzaksiyalar mavjud emas.")
-        return
-
-    text = "📜 <b>Oxirgi 10 ta tranzaksiya</b>\n\n"
-
-    for trx in transactions:
-        icon = "📤" if trx.sender_id == user.id else "📥"
-
-        text += (
-            f"{icon} <b>{trx.amount:,} so'm</b>\n"
-            f"🆔 <code>{trx.transaction_id}</code>\n"
-            f"📅 {(trx.created_at + timedelta(hours=5)).strftime('%d.%m.%Y %H:%M')}\n\n"
-        )
-
-    await message.answer(text)
 
 @router.message(F.text == "🔄 PIN o'zgartirish")
 async def change_pin_start(message: Message, state: FSMContext):
     async with SessionLocal() as session:
         result = await session.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
+            select(User).where(
+                User.telegram_id == message.from_user.id
+            )
         )
-        user = result.scalar_one()
+        user = result.scalar_one_or_none()
+
+    if user is None:
+        await message.answer("❌ Foydalanuvchi topilmadi.")
+        return
 
     if not user.pin_hash:
         await message.answer(
@@ -191,26 +217,29 @@ async def change_pin_start(message: Message, state: FSMContext):
 async def change_pin_old(message: Message, state: FSMContext):
     async with SessionLocal() as session:
         result = await session.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
+            select(User).where(
+                User.telegram_id == message.from_user.id
+            )
         )
-        user = result.scalar_one()
+        user = result.scalar_one_or_none()
 
-    success, text = check_pin(
-        user,
-        message.text.strip(),
-   )
+        success, text = check_pin(
+            user,
+            message.text.strip(),
+        )
+
+        await session.merge(user)
+        await session.commit()
 
     if not success:
-        async with SessionLocal() as session:
-            await session.merge(user)
-            await session.commit()
-
         await message.answer(text)
         return
 
-    async with SessionLocal() as session:
-        await session.merge(user)
-        await session.commit()
+    await state.set_state(ChangePinState.new_pin)
+
+    await message.answer(
+        "🔐 Yangi 6 xonali PIN kodni kiriting."
+    )
 
 @router.message(ChangePinState.new_pin)
 async def change_pin_new(message: Message, state: FSMContext):
@@ -229,6 +258,7 @@ async def change_pin_new(message: Message, state: FSMContext):
         "🔁 Yangi PIN kodni yana bir marta kiriting."
     )
 
+
 @router.message(ChangePinState.confirm_new_pin)
 async def change_pin_confirm(message: Message, state: FSMContext):
     data = await state.get_data()
@@ -242,13 +272,97 @@ async def change_pin_confirm(message: Message, state: FSMContext):
         await session.execute(
             update(User)
             .where(User.telegram_id == message.from_user.id)
-            .values(pin_hash=hash_pin(data["new_pin"]))
+            .values(
+                pin_hash=hash_pin(data["new_pin"])
+            )
         )
+
         await session.commit()
 
     await state.clear()
 
     await message.answer(
         "✅ Wallet PIN muvaffaqiyatli o'zgartirildi.",
-        reply_markup=wallet_menu()
+        reply_markup=wallet_menu(),
     )
+
+@router.message(F.text == "📜 Tarix")
+async def transaction_history(message: Message):
+    async with SessionLocal() as session:
+        result = await session.execute(
+            select(User).where(
+                User.telegram_id == message.from_user.id
+            )
+        )
+        user = result.scalar_one_or_none()
+
+        if user is None:
+            await message.answer("❌ Foydalanuvchi topilmadi.")
+            return
+
+        result = await session.execute(
+            select(Transaction)
+            .where(
+                or_(
+                    Transaction.sender_id == user.id,
+                    Transaction.receiver_id == user.id,
+                )
+            )
+            .order_by(desc(Transaction.created_at))
+            .limit(10)
+        )
+
+        transactions = result.scalars().all()
+
+        if not transactions:
+            await message.answer("📭 Tranzaksiyalar mavjud emas.")
+            return
+
+        text = "📜 <b>Oxirgi 10 ta tranzaksiya</b>\n\n"
+
+        for trx in transactions:
+
+            if trx.type == "transfer":
+                if trx.sender_id == user.id:
+                    icon = "📤"
+                    title = "Transfer yuborildi"
+                else:
+                    icon = "📥"
+                    title = "Transfer qabul qilindi"
+
+            elif trx.type == "admin_add":
+                icon = "➕"
+                title = "Admin balans qo'shdi"
+
+            elif trx.type == "admin_remove":
+                icon = "➖"
+                title = "Admin balans ayirdi"
+
+            elif trx.type == "admin_set":
+                icon = "♻️"
+                title = "Admin balansni o'rnatdi"
+
+            elif trx.type == "topup":
+                icon = "💳"
+                title = "Hisob to'ldirildi"
+
+            elif trx.type == "order":
+                icon = "🛒"
+                title = "Buyurtma to'lovi"
+
+            elif trx.type == "order_refund":
+                icon = "↩️"
+                title = "Pul qaytarildi"
+
+            else:
+                icon = "📄"
+                title = trx.type
+
+            text += (
+                f"{icon} <b>{title}</b>\n"
+                f"💰 {trx.amount:,} so'm\n"
+                f"🆔 <code>{trx.transaction_id}</code>\n"
+                f"📅 {(trx.created_at + timedelta(hours=5)).strftime('%d.%m.%Y %H:%M')}\n\n"
+            )
+
+        await message.answer(text)

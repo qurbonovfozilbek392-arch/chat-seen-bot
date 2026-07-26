@@ -247,3 +247,103 @@ async def admin_confirm_topup(
             "balance": user.balance,
             "full_name": user.full_name,
         }
+
+async def pay_for_order(
+    telegram_id: int,
+    amount: int,
+):
+    async with SessionLocal() as session:
+
+        user = await session.scalar(
+            select(User).where(
+                User.telegram_id == telegram_id
+            )
+        )
+
+        if user is None:
+            return False, "Foydalanuvchi topilmadi."
+
+        if user.wallet_status != "active":
+            return False, "Wallet faol emas."
+
+        if amount <= 0:
+            return False, "Noto'g'ri summa."
+
+        if user.balance < amount:
+            return False, "Balansingizda mablag' yetarli emas."
+
+        user.balance -= amount
+
+        trx = await create_transaction(
+            session=session,
+            sender_id=user.id,
+            receiver_id=None,
+            amount=amount,
+            transaction_type="order",
+            description="SMM xizmat uchun to'lov",
+        )
+
+        await session.commit()
+
+        return True, {
+            "transaction_id": trx.transaction_id,
+            "telegram_id": user.telegram_id,
+            "wallet_id": user.wallet_id,
+            "balance": user.balance,
+            "amount": amount,
+        }
+
+async def refund_order_payment(
+    telegram_id: int,
+    amount: int,
+):
+    async with SessionLocal() as session:
+
+        user = await session.scalar(
+            select(User).where(
+                User.telegram_id == telegram_id
+            )
+        )
+
+        if user is None:
+            return False, "Foydalanuvchi topilmadi."
+
+        if amount <= 0:
+            return False, "Noto'g'ri summa."
+
+        user.balance += amount
+
+        trx = await create_transaction(
+            session=session,
+            sender_id=None,
+            receiver_id=user.id,
+            amount=amount,
+            transaction_type="order_refund",
+            description="Buyurtma amalga oshmagani uchun mablag' qaytarildi",
+        )
+
+        await session.commit()
+
+        return True, {
+            "transaction_id": trx.transaction_id,
+            "telegram_id": user.telegram_id,
+            "wallet_id": user.wallet_id,
+            "balance": user.balance,
+            "amount": amount,
+        }
+
+from sqlalchemy import func
+
+
+async def get_user_transactions_count(user_id: int):
+    async with SessionLocal() as session:
+        count = await session.scalar(
+            select(func.count())
+            .select_from(Transaction)
+            .where(
+                (Transaction.sender_id == user_id)
+                | (Transaction.receiver_id == user_id)
+            )
+        )
+
+        return count or 0

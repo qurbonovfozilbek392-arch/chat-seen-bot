@@ -33,7 +33,7 @@ class User(Base):
         unique=True,
         nullable=True,
     )
-    
+
     pin_hash: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True,
@@ -42,6 +42,21 @@ class User(Base):
     wallet_status: Mapped[str] = mapped_column(
         String(20),
         default="active",
+    )
+
+    is_banned: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+    )
+
+    ban_reason: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    banned_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
     )
 
     pin_attempts: Mapped[int] = mapped_column(
